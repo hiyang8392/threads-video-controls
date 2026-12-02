@@ -5,9 +5,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (chrome.runtime && chrome.runtime.id) {
     chrome.storage.local.get(['volume', 'autoClickSpoiler'], function (data) {
-      const volume = data.volume;
+      const volume = Number(data.volume);
       volumeDisplayEl.textContent = '0%';
-      if (!isNaN(volume)) {
+      if (Number.isFinite(volume)) {
         volumeInputEl.value = volume;
         volumeDisplayEl.textContent = `${(volume * 100).toFixed()}%`;
       }
@@ -18,9 +18,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     volumeInputEl.addEventListener('input', function () {
-      const volumeValue = volumeInputEl.value;
+      const volumeValue = volumeInputEl.valueAsNumber;
       volumeDisplayEl.textContent = `${(volumeValue * 100).toFixed()}%`;
-      chrome.storage.local.set({ volume: volumeValue });
+      chrome.storage.local.set({ volume: volumeValue, muted: false });
       chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
         chrome.tabs.sendMessage(tabs[0].id, { volume: volumeValue });
       });

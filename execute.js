@@ -3,6 +3,7 @@ const SPOILER_COLOR = '#4d4d4d';
 
 const settings = {
   volume: null,
+  muted: false,
   autoClickSpoiler: true,
 };
 
@@ -15,20 +16,20 @@ function isExtensionContextValid() {
   return Boolean(chrome.runtime?.id);
 }
 
+const appliedMuted = new WeakMap();
+
 function applyVolume(video) {
   if (settings.volume === null) return;
-  if (settings.volume < 0.01) {
-    video.volume = 0;
-    video.muted = true;
-  } else {
-    video.volume = settings.volume;
-    video.muted = false;
-  }
+  const muted = settings.muted || settings.volume < 0.01;
+  appliedMuted.set(video, muted);
+  video.volume = settings.volume < 0.01 ? 0 : settings.volume;
+  video.muted = muted;
 }
 
 chrome.runtime.onMessage.addListener(function (message) {
-  if (message.volume) {
-    settings.volume = toVolume(message.volume);
+  if (typeof message.volume === 'number') {
+    settings.volume = message.volume;
+    settings.muted = false;
     document.querySelectorAll('video').forEach(applyVolume);
   }
 });
@@ -47,8 +48,19 @@ function handleVideoElement() {
       video.dataset.videoListener = 'true';
       video.addEventListener('volumechange', function () {
         if (!isExtensionContextValid()) return;
+        const changes = { volume: video.volume };
+
+        if (
+          video.muted !== appliedMuted.get(video) &&
+          navigator.userActivation?.isActive
+        ) {
+          settings.muted = video.muted;
+          changes.muted = video.muted;
+        }
+
         settings.volume = video.volume;
-        chrome.storage.local.set({ volume: video.volume });
+        chrome.storage.local.set(changes);
+        scheduleRun();
       });
     }
   });
@@ -119,27 +131,34 @@ function run() {
 }
 
 let scheduled = false;
-const observer = new MutationObserver(function () {
+function scheduleRun() {
   if (scheduled) return;
   scheduled = true;
   requestAnimationFrame(function () {
     scheduled = false;
     run();
   });
-});
+}
+
+const observer = new MutationObserver(scheduleRun);
 
 chrome.storage.onChanged.addListener(function (changes, areaName) {
   if (areaName !== 'local') return;
   if (changes.volume) {
     settings.volume = toVolume(changes.volume.newValue);
   }
+  if (changes.muted) {
+    settings.muted = changes.muted.newValue === true;
+  }
   if (changes.autoClickSpoiler) {
     settings.autoClickSpoiler = changes.autoClickSpoiler.newValue !== false;
   }
+  scheduleRun();
 });
 
-chrome.storage.local.get(['volume', 'autoClickSpoiler'], function (data) {
+chrome.storage.local.get(['volume', 'muted', 'autoClickSpoiler'], function (data) {
   settings.volume = toVolume(data.volume);
+  settings.muted = data.muted === true;
   settings.autoClickSpoiler = data.autoClickSpoiler !== false;
   observer.observe(document.body, { childList: true, subtree: true });
   run();
