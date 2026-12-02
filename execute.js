@@ -1,74 +1,89 @@
 const SPOILER_DIV = 'span.x1lliihq';
 const SPOILER_COLOR = '#4d4d4d';
 
-chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+const settings = {
+  volume: null,
+  autoClickSpoiler: true,
+};
+
+function toVolume(value) {
+  const volume = Number(value);
+  return value == null || Number.isNaN(volume) ? null : volume;
+}
+
+function isExtensionContextValid() {
+  return Boolean(chrome.runtime?.id);
+}
+
+function applyVolume(video) {
+  if (settings.volume === null) return;
+  if (settings.volume < 0.01) {
+    video.volume = 0;
+    video.muted = true;
+  } else {
+    video.volume = settings.volume;
+    video.muted = false;
+  }
+}
+
+chrome.runtime.onMessage.addListener(function (message) {
   if (message.volume) {
-    const videos = document.querySelectorAll('video');
-    videos.forEach(function (video) {
-      video.volume = message.volume;
-      video.muted = message.volume < 0.01;
-    });
+    settings.volume = toVolume(message.volume);
+    document.querySelectorAll('video').forEach(applyVolume);
   }
 });
 
 function handleVideoElement() {
-  if (!chrome || !chrome.storage || !chrome.storage.local) {
-    return;
-  }
+  document.querySelectorAll('video').forEach(function (video) {
+    // add <video> element controls attribute
+    if (!video.hasAttribute('controls')) {
+      video.setAttribute('controls', true);
+      // modify <video> element fullscreen size
+      video.style.objectFit = 'contain';
+    }
+    applyVolume(video);
 
-  chrome.storage.local.get('volume', function (data) {
-    const volume = data.volume;
-    const videos = document.querySelectorAll('video');
-    videos.forEach(function (video) {
-      // add <video> element controls attribute
-      if (!video.hasAttribute('controls')) {
-        video.setAttribute('controls', true);
-        // modify <video> element fullscreen size
-        video.style.objectFit = 'contain';
-      }
-      if (!isNaN(volume)) {
-        video.volume = volume;
-        video.muted = false;
-      }
-      if (volume < 0.01) {
-        video.volume = 0;
-        video.muted = true;
-      }
-
-      if (!video.dataset.videoListener) {
-        video.dataset.videoListener = 'true';
-        video.addEventListener('volumechange', () => {
-          chrome.storage.local.set({ volume: video.volume });
-        });
-      }
-    });
-  });
-  // remove threads original video click element
-  const elementsWithDataInstanceKey =
-    document.querySelectorAll('[data-instancekey]');
-  elementsWithDataInstanceKey.forEach(function (element) {
-    element.remove();
+    if (!video.dataset.videoListener) {
+      video.dataset.videoListener = 'true';
+      video.addEventListener('volumechange', function () {
+        if (!isExtensionContextValid()) return;
+        settings.volume = video.volume;
+        chrome.storage.local.set({ volume: video.volume });
+      });
+    }
   });
 }
 
-function autoClickTextSpoilerButtons() {
-  const buttons = document.querySelectorAll(
-    '[role="button"]:not([data-auto-clicked])',
-  );
-  buttons.forEach(function (button) {
-    const parentSpan = button.closest(SPOILER_DIV);
-    if (!parentSpan) return;
-
-    if (!button.querySelector('[data-text-fragment="spoiler"]')) return;
-
-    parentSpan.querySelectorAll('span').forEach(function (span) {
-      span.setAttribute('data-original-visible', 'true');
+function findPendingButtons(markerSelector) {
+  const buttons = new Set();
+  document
+    .querySelectorAll(
+      `[role="button"]:not([data-auto-clicked]) ${markerSelector}`,
+    )
+    .forEach(function (marker) {
+      const button = marker.parentElement.closest('[role="button"]');
+      if (button && !button.hasAttribute('data-auto-clicked')) {
+        buttons.add(button);
+      }
     });
+  return buttons;
+}
 
-    button.setAttribute('data-auto-clicked', 'true');
-    parentSpan.setAttribute('data-bg-styled', 'true');
-    button.click();
-  });
+function autoClickTextSpoilerButtons() {
+  findPendingButtons('[data-text-fragment="spoiler"]').forEach(
+    function (button) {
+      const parentSpan = button.closest(SPOILER_DIV);
+      if (!parentSpan) return;
+
+      parentSpan.querySelectorAll('span').forEach(function (span) {
+        span.setAttribute('data-original-visible', 'true');
+      });
+
+      button.setAttribute('data-auto-clicked', 'true');
+      parentSpan.setAttribute('data-bg-styled', 'true');
+      button.click();
+    },
+  );
 
   document
     .querySelectorAll('[data-bg-styled] span:not([data-original-visible])')
@@ -81,39 +96,51 @@ function autoClickTextSpoilerButtons() {
 }
 
 function autoClickMediaSpoilerButtons() {
-  const buttons = document.querySelectorAll(
-    '[role="button"]:not([data-auto-clicked])',
-  );
-  buttons.forEach(function (button) {
+  findPendingButtons('[style*="--x-opacity"]').forEach(function (button) {
     if (button.closest(SPOILER_DIV)) return;
     if (!button.querySelector('img, video')) return;
-    if (!button.querySelector('[style*="--x-opacity"]')) return;
 
     button.setAttribute('data-auto-clicked', 'true');
     button.click();
   });
 }
 
-function handleSpoilerButtonClick() {
-  if (!chrome || !chrome.storage || !chrome.storage.local) return;
+function run() {
+  if (!isExtensionContextValid()) {
+    observer.disconnect();
+    return;
+  }
 
-  chrome.storage.local.get(['autoClickSpoiler'], function (data) {
-    if (data.autoClickSpoiler !== false) {
-      autoClickTextSpoilerButtons();
-      autoClickMediaSpoilerButtons();
-    }
-  });
+  handleVideoElement();
+  if (settings.autoClickSpoiler) {
+    autoClickTextSpoilerButtons();
+    autoClickMediaSpoilerButtons();
+  }
 }
 
-const observer = new MutationObserver(function (mutationsList, observer) {
-  mutationsList.forEach(function (mutation) {
-    if (mutation.type === 'childList') {
-      handleVideoElement();
-      handleSpoilerButtonClick();
-    }
+let scheduled = false;
+const observer = new MutationObserver(function () {
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(function () {
+    scheduled = false;
+    run();
   });
 });
-observer.observe(document.body, { childList: true, subtree: true });
 
-handleVideoElement();
-handleSpoilerButtonClick();
+chrome.storage.onChanged.addListener(function (changes, areaName) {
+  if (areaName !== 'local') return;
+  if (changes.volume) {
+    settings.volume = toVolume(changes.volume.newValue);
+  }
+  if (changes.autoClickSpoiler) {
+    settings.autoClickSpoiler = changes.autoClickSpoiler.newValue !== false;
+  }
+});
+
+chrome.storage.local.get(['volume', 'autoClickSpoiler'], function (data) {
+  settings.volume = toVolume(data.volume);
+  settings.autoClickSpoiler = data.autoClickSpoiler !== false;
+  observer.observe(document.body, { childList: true, subtree: true });
+  run();
+});

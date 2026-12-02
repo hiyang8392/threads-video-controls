@@ -18,6 +18,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.threads.com/*"],
+      "css": ["content.css"],
       "js": ["execute.js"]
     }
   ]
