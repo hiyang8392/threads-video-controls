@@ -1,0 +1,248 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f0e6;
+  --line: #e2d6c4;
+  --text: #3b2c22;
+  --text-muted: #8c7a69;
+  --accent: #6f4e37;
+  --track: #e3d7c5;
+  --knob: #fffaf3;
+  --button-bg: #3b2c22;
+  --button-text: #f6f0e6;
+  --button-hover: #57412f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1915;
+    --line: #3a3029;
+    --text: #eee4d6;
+    --text-muted: #a69483;
+    --accent: #c9a27c;
+    --track: #3d332b;
+    --knob: #f3e9dc;
+    --button-bg: #e6d3b8;
+    --button-text: #2a201a;
+    --button-hover: #f1e2cc;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 300px;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC',
+    'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.popup {
+  padding: 18px 18px 16px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.header-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.header-version {
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.section {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.section-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-label {
+  font-weight: 600;
+}
+
+.section-hint {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.value {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider {
+  --progress: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin: 12px 0 8px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--progress),
+    var(--track) var(--progress)
+  );
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.slider:focus-visible {
+  outline: 1px dashed var(--accent);
+  outline-offset: 6px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch-track {
+  position: absolute;
+  inset: 0;
+  background: var(--track);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  background: var(--knob);
+  border-radius: 50%;
+}
+
+.is-ready .switch-track,
+.is-ready .switch-track::after {
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--accent);
+}
+
+.switch input:checked + .switch-track::after {
+  transform: translateX(14px);
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+}
+
+.support {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.support-text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.support-text strong {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kofi-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.kofi-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.kofi-button:hover {
+  background: var(--button-hover);
+}
+
+.kofi-button:focus-visible {
+  outline: 1px dashed var(--button-bg);
+  outline-offset: 3px;
+}
