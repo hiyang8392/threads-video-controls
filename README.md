@@ -1,8 +1,8 @@
 # Threads 電腦版影片播放器
 
 ### demo
-![demo image1](https://meee.com.tw/nRfazcT.png)
-![demo image2](https://i.imgur.com/5wfKZSm.png)
+![demo image1](https://i.meee.com.tw/3GA8HZZ.png)
+![demo image2](https://i.meee.com.tw/mcySJsL.png)
 
 ### 說明
 在 FB、IG、Threads 上，電腦版的播放器都是預設 100% 的音量且不給使用者自行調整播放器的音量大小，這樣每次看影片的時候都要自己調整電腦的音量太麻煩了，所以寫了一個 Chrome Extension 來控制播放器的音量大小。
@@ -11,10 +11,12 @@
 
 因為 threads 會在 video 上蓋一層 div，是讓使用者點擊後就會放大為滿版，所以還要移除掉這層 div 就可以控制該播放器了，因為 video controls 本來就有全螢幕功能，所以也不會影響。
 
-而且因為目前 threads 上的影片格式是 mp4，所以可以直接下載影片。
+~~而且因為目前 threads 上的影片格式是 mp4，所以可以直接下載影片。~~
+已經被更新成串流影音了哭了
+
 
 #### version 1.3.0 新增自動打開劇透內容功能
-因為劇透功能被大量發文者氾濫使用，導致看文章都要一直去點那個劇透按鈕，所以就新增了一個自動解鎖功能
+因為防劇透功能被大量發文者氾濫使用，每次看文章都要一直去點那個劇透按鈕很煩，所以新增了自動展開圖片與文字功能
 
 ### 安裝及使用
 
