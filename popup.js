@@ -21,9 +21,6 @@ document.addEventListener('DOMContentLoaded', function () {
       const volumeValue = volumeInputEl.valueAsNumber;
       volumeDisplayEl.textContent = `${(volumeValue * 100).toFixed()}%`;
       chrome.storage.local.set({ volume: volumeValue, muted: false });
-      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-        chrome.tabs.sendMessage(tabs[0].id, { volume: volumeValue });
-      });
     });
 
     autoClickSpoilerEl.addEventListener('change', function () {

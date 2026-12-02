@@ -1,5 +1,5 @@
 const SPOILER_DIV = 'span.x1lliihq';
-const SPOILER_COLOR = '#4d4d4d';
+const TEXT_SPOILER = '[data-text-fragment="spoiler"]';
 
 const settings = {
   volume: null,
@@ -16,23 +16,40 @@ function isExtensionContextValid() {
   return Boolean(chrome.runtime?.id);
 }
 
-const appliedMuted = new WeakMap();
+const appliedStates = new WeakMap();
 
 function applyVolume(video) {
   if (settings.volume === null) return;
+  const volume = settings.volume < 0.01 ? 0 : settings.volume;
   const muted = settings.muted || settings.volume < 0.01;
-  appliedMuted.set(video, muted);
-  video.volume = settings.volume < 0.01 ? 0 : settings.volume;
+  appliedStates.set(video, { volume, muted });
+  video.volume = volume;
   video.muted = muted;
 }
 
-chrome.runtime.onMessage.addListener(function (message) {
-  if (typeof message.volume === 'number') {
-    settings.volume = message.volume;
-    settings.muted = false;
-    document.querySelectorAll('video').forEach(applyVolume);
+function handleVolumeChange(video) {
+  if (!isExtensionContextValid()) return;
+
+  const applied = appliedStates.get(video);
+  if (
+    applied &&
+    video.volume === applied.volume &&
+    video.muted === applied.muted
+  ) {
+    return;
   }
-});
+
+  const changes = { volume: video.volume };
+  if (video.muted !== applied?.muted && navigator.userActivation?.isActive) {
+    settings.muted = video.muted;
+    changes.muted = video.muted;
+  }
+  appliedStates.set(video, { volume: video.volume, muted: video.muted });
+
+  settings.volume = video.volume;
+  chrome.storage.local.set(changes);
+  scheduleRun();
+}
 
 function handleVideoElement() {
   document.querySelectorAll('video').forEach(function (video) {
@@ -47,20 +64,7 @@ function handleVideoElement() {
     if (!video.dataset.videoListener) {
       video.dataset.videoListener = 'true';
       video.addEventListener('volumechange', function () {
-        if (!isExtensionContextValid()) return;
-        const changes = { volume: video.volume };
-
-        if (
-          video.muted !== appliedMuted.get(video) &&
-          navigator.userActivation?.isActive
-        ) {
-          settings.muted = video.muted;
-          changes.muted = video.muted;
-        }
-
-        settings.volume = video.volume;
-        chrome.storage.local.set(changes);
-        scheduleRun();
+        handleVolumeChange(video);
       });
     }
   });
@@ -82,33 +86,22 @@ function findPendingButtons(markerSelector) {
 }
 
 function autoClickTextSpoilerButtons() {
-  findPendingButtons('[data-text-fragment="spoiler"]').forEach(
-    function (button) {
-      const parentSpan = button.closest(SPOILER_DIV);
-      if (!parentSpan) return;
+  findPendingButtons(TEXT_SPOILER).forEach(function (button) {
+    const container = button.closest(SPOILER_DIV) || button.parentElement;
 
-      parentSpan.querySelectorAll('span').forEach(function (span) {
-        span.setAttribute('data-original-visible', 'true');
-      });
-
-      button.setAttribute('data-auto-clicked', 'true');
-      parentSpan.setAttribute('data-bg-styled', 'true');
-      button.click();
-    },
-  );
-
-  document
-    .querySelectorAll('[data-bg-styled] span:not([data-original-visible])')
-    .forEach(function (span) {
-      if (span.closest('[role="button"]')) return;
-      span.style.backgroundColor = SPOILER_COLOR;
-      span.style.padding = '2px 4px';
-      span.style.borderRadius = '6px';
+    container.querySelectorAll('span').forEach(function (span) {
+      span.setAttribute('data-original-visible', 'true');
     });
+
+    button.setAttribute('data-auto-clicked', 'true');
+    container.setAttribute('data-bg-styled', 'true');
+    button.click();
+  });
 }
 
 function autoClickMediaSpoilerButtons() {
   findPendingButtons('[style*="--x-opacity"]').forEach(function (button) {
+    if (button.querySelector(TEXT_SPOILER)) return;
     if (button.closest(SPOILER_DIV)) return;
     if (!button.querySelector('img, video')) return;
 
