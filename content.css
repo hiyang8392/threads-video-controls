@@ -1,0 +1,10 @@
+[data-instancekey] {
+  display: none !important;
+}
+
+[data-bg-styled]
+  span:not([data-original-visible], [role="button"], [role="button"] span) {
+  background-color: #4d4d4d;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
